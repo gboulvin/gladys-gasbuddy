@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b6b3a"/>
+      <stop offset="1" stop-color="#084d2a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <circle cx="680" cy="90" r="160" fill="#ffffff" opacity="0.06"/>
+  <circle cx="90" cy="470" r="130" fill="#ffffff" opacity="0.06"/>
+  <!-- fuel pump -->
+  <g transform="translate(110 120)">
+    <rect x="0" y="0" width="170" height="250" rx="16" fill="#ffffff"/>
+    <rect x="22" y="24" width="126" height="64" rx="8" fill="#0b6b3a"/>
+    <text x="85" y="70" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700" fill="#ffd23f" text-anchor="middle">3.19</text>
+    <rect x="22" y="110" width="126" height="14" rx="7" fill="#d6e6dc"/>
+    <rect x="22" y="136" width="126" height="14" rx="7" fill="#d6e6dc"/>
+    <rect x="-24" y="236" width="218" height="24" rx="8" fill="#ffd23f"/>
+    <path d="M170 60 h34 q22 0 22 22 v120 q0 18 18 18 q18 0 18 -18 v-90 l-22 -30" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="236" y="68" width="26" height="30" rx="6" fill="#ffffff" transform="rotate(-20 249 83)"/>
+  </g>
+  <text x="330" y="270" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="700" fill="#ffffff">GasBuddy</text>
+  <text x="334" y="330" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#ffd23f">Fuel prices · USA &amp; Canada</text>
+  <text x="334" y="380" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#d6e6dc">Gladys Assistant integration</text>
+</svg>

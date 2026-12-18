@@ -12,6 +12,13 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the GasBuddy integration, created from the Gladys JavaScript template.
+- First version of the GasBuddy integration: one device per station, with the regular, midgrade, premium and diesel prices (cloud, United States and Canada).
+- `price_changed` scene trigger, `refresh_prices` and `cheapest_station` scene actions, `fuel_prices` dashboard widget.
+- `find_stations` and `refresh_now` buttons in the Configuration screen.
+- Descriptions and texts in English, French, German and Spanish.
+
+### Removed
+
+- The template demo devices (weather station, plug, light, switch, motion sensor, camera) and the Open-Meteo example.
 
 [Unreleased]: https://github.com/gboulvin/gladys-gasbuddy/commits/main
