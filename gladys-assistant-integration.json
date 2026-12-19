@@ -4,176 +4,450 @@
   "name": "GasBuddy",
   "description": {
     "en": "Fuel prices by station in the United States and Canada via GasBuddy",
-    "fr": "Intégration GasBuddy pour Gladys Assistant.",
-    "de": "GasBuddy-Integration für Gladys Assistant.",
-    "es": "Integración de GasBuddy para Gladys Assistant."
+    "fr": "Prix des carburants par station aux États-Unis et au Canada via GasBuddy",
+    "de": "Kraftstoffpreise pro Tankstelle in den USA und Kanada über GasBuddy",
+    "es": "Precios de combustible por gasolinera en EE. UU. y Canadá con GasBuddy"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-gasbuddy:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-gasbuddy/main/cover.png",
   "categories": ["energy"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "List the GasBuddy station ids to follow. Use the “Find stations” action below to get ids from a ZIP or postal code. No account needed.",
+        "fr": "Indiquez les identifiants de stations GasBuddy à suivre. L'action « Trouver des stations » ci-dessous donne les identifiants à partir d'un code postal. Aucun compte requis.",
+        "de": "Geben Sie die GasBuddy-Tankstellen-IDs an. Die Aktion „Tankstellen finden“ unten liefert IDs anhand einer Postleitzahl. Kein Konto nötig.",
+        "es": "Indique los identificadores de gasolineras de GasBuddy. La acción «Buscar gasolineras» de abajo los obtiene a partir de un código postal. No requiere cuenta."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.gasbuddy.com/",
+          "label": {
+            "en": "GasBuddy website",
+            "fr": "Site de GasBuddy",
+            "de": "GasBuddy-Website",
+            "es": "Sitio de GasBuddy"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "station_ids",
+      "type": "string",
+      "label": {
+        "en": "Station ids",
+        "fr": "Identifiants des stations",
+        "de": "Tankstellen-IDs",
+        "es": "Identificadores de gasolineras"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "GasBuddy station ids separated by commas (10 stations at most).",
+        "fr": "Identifiants de stations GasBuddy séparés par des virgules (10 stations au plus).",
+        "de": "GasBuddy-Tankstellen-IDs, durch Kommas getrennt (höchstens 10).",
+        "es": "Identificadores de GasBuddy separados por comas (10 gasolineras como máximo)."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "placeholder": {
+        "en": "e.g. 12345, 67890",
+        "fr": "ex. 12345, 67890",
+        "de": "z. B. 12345, 67890",
+        "es": "p. ej. 12345, 67890"
+      },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": ""
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often prices are read, in seconds (15 minutes minimum).",
+        "fr": "Fréquence de lecture des prix, en secondes (15 minutes minimum).",
+        "de": "Wie oft die Preise gelesen werden, in Sekunden (mindestens 15 Minuten).",
+        "es": "Frecuencia de lectura de los precios, en segundos (15 minutos como mínimo)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 3600,
+      "min": 900,
+      "max": 86400
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "find_stations",
+      "label": {
+        "en": "Find stations",
+        "fr": "Trouver des stations",
+        "de": "Tankstellen finden",
+        "es": "Buscar gasolineras"
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "search",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "ZIP / postal code or city",
+            "fr": "Code postal ou ville",
+            "de": "Postleitzahl oder Stadt",
+            "es": "Código postal o ciudad"
+          },
+          "placeholder": {
+            "en": "e.g. 90210",
+            "fr": "ex. 90210",
+            "de": "z. B. 90210",
+            "es": "p. ej. 90210"
+          }
         }
       ]
+    },
+    {
+      "key": "refresh_now",
+      "label": {
+        "en": "Refresh prices now",
+        "fr": "Actualiser les prix maintenant",
+        "de": "Preise jetzt aktualisieren",
+        "es": "Actualizar precios ahora"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "price_changed",
+      "label": {
+        "en": "Fuel price changed",
+        "fr": "Prix du carburant modifié",
+        "de": "Kraftstoffpreis geändert",
+        "es": "Precio del combustible modificado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The price of a fuel changed at a station.",
+        "fr": "Le prix d'un carburant a changé dans une station.",
+        "de": "Der Preis eines Kraftstoffs hat sich an einer Tankstelle geändert.",
+        "es": "El precio de un combustible cambió en una gasolinera."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Tankstelle",
+            "es": "Gasolinera"
+          }
         },
         {
-          "key": "target",
+          "key": "fuel_type",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Fuel",
+            "fr": "Carburant",
+            "de": "Kraftstoff",
+            "es": "Combustible"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "regular",
+              "label": {
+                "en": "Regular",
+                "fr": "Ordinaire",
+                "de": "Normal",
+                "es": "Normal"
+              }
+            },
+            {
+              "value": "midgrade",
+              "label": {
+                "en": "Midgrade",
+                "fr": "Intermédiaire",
+                "de": "Mittelklasse",
+                "es": "Intermedia"
+              }
+            },
+            {
+              "value": "premium",
+              "label": {
+                "en": "Premium",
+                "fr": "Premium",
+                "de": "Super Plus",
+                "es": "Premium"
+              }
+            },
+            {
+              "value": "diesel",
+              "label": {
+                "en": "Diesel",
+                "fr": "Diesel",
+                "de": "Diesel",
+                "es": "Diésel"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "station",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Name der Tankstelle",
+            "es": "Nombre de la gasolinera"
+          }
+        },
+        {
+          "key": "fuel_type",
+          "type": "string",
+          "label": {
+            "en": "Fuel",
+            "fr": "Carburant",
+            "de": "Kraftstoff",
+            "es": "Combustible"
+          }
+        },
+        {
+          "key": "price",
+          "type": "number",
+          "label": {
+            "en": "New price",
+            "fr": "Nouveau prix",
+            "de": "Neuer Preis",
+            "es": "Nuevo precio"
+          }
+        },
+        {
+          "key": "previous_price",
+          "type": "number",
+          "label": {
+            "en": "Previous price",
+            "fr": "Prix précédent",
+            "de": "Vorheriger Preis",
+            "es": "Precio anterior"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_prices",
+      "label": {
+        "en": "Refresh fuel prices",
+        "fr": "Actualiser les prix des carburants",
+        "de": "Kraftstoffpreise aktualisieren",
+        "es": "Actualizar precios de combustible"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the prices of all configured stations now.",
+        "fr": "Lit tout de suite les prix de toutes les stations configurées.",
+        "de": "Liest sofort die Preise aller konfigurierten Tankstellen.",
+        "es": "Lee ahora los precios de todas las gasolineras configuradas."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "stations_updated",
+          "type": "number",
+          "label": {
+            "en": "Stations updated",
+            "fr": "Stations mises à jour",
+            "de": "Aktualisierte Tankstellen",
+            "es": "Gasolineras actualizadas"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cheapest_station",
+      "label": {
+        "en": "Find the cheapest station",
+        "fr": "Trouver la station la moins chère",
+        "de": "Günstigste Tankstelle finden",
+        "es": "Encontrar la gasolinera más barata"
+      },
+      "description": {
+        "en": "Find the cheapest configured station for a fuel.",
+        "fr": "Trouve la station configurée la moins chère pour un carburant.",
+        "de": "Findet die günstigste konfigurierte Tankstelle für einen Kraftstoff.",
+        "es": "Encuentra la gasolinera configurada más barata para un combustible."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
+          "key": "fuel_type",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "required": true,
+          "default": "regular",
+          "label": {
+            "en": "Fuel",
+            "fr": "Carburant",
+            "de": "Kraftstoff",
+            "es": "Combustible"
+          },
+          "options": [
+            {
+              "value": "regular",
+              "label": {
+                "en": "Regular",
+                "fr": "Ordinaire",
+                "de": "Normal",
+                "es": "Normal"
+              }
+            },
+            {
+              "value": "midgrade",
+              "label": {
+                "en": "Midgrade",
+                "fr": "Intermédiaire",
+                "de": "Mittelklasse",
+                "es": "Intermedia"
+              }
+            },
+            {
+              "value": "premium",
+              "label": {
+                "en": "Premium",
+                "fr": "Premium",
+                "de": "Super Plus",
+                "es": "Premium"
+              }
+            },
+            {
+              "value": "diesel",
+              "label": {
+                "en": "Diesel",
+                "fr": "Diesel",
+                "de": "Diesel",
+                "es": "Diésel"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "found",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Station found",
+            "fr": "Station trouvée",
+            "de": "Tankstelle gefunden",
+            "es": "Gasolinera encontrada"
+          }
+        },
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Name der Tankstelle",
+            "es": "Nombre de la gasolinera"
+          }
+        },
+        {
+          "key": "price",
+          "type": "number",
+          "label": {
+            "en": "Price",
+            "fr": "Prix",
+            "de": "Preis",
+            "es": "Precio"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "fuel_prices",
+      "label": {
+        "en": "Fuel prices",
+        "fr": "Prix des carburants",
+        "de": "Kraftstoffpreise",
+        "es": "Precios de combustible"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Prices of the followed stations for one fuel, cheapest first.",
+        "fr": "Prix des stations suivies pour un carburant, du moins cher au plus cher.",
+        "de": "Preise der verfolgten Tankstellen für einen Kraftstoff, günstigste zuerst.",
+        "es": "Precios de las gasolineras seguidas para un combustible, de menor a mayor."
+      },
+      "icon": "droplet",
+      "action_timeout_seconds": 60,
+      "settings": [
+        {
+          "key": "fuel_type",
+          "type": "select",
+          "required": false,
+          "default": "regular",
+          "label": {
+            "en": "Fuel",
+            "fr": "Carburant",
+            "de": "Kraftstoff",
+            "es": "Combustible"
+          },
+          "options": [
+            {
+              "value": "regular",
+              "label": {
+                "en": "Regular",
+                "fr": "Ordinaire",
+                "de": "Normal",
+                "es": "Normal"
+              }
+            },
+            {
+              "value": "midgrade",
+              "label": {
+                "en": "Midgrade",
+                "fr": "Intermédiaire",
+                "de": "Mittelklasse",
+                "es": "Intermedia"
+              }
+            },
+            {
+              "value": "premium",
+              "label": {
+                "en": "Premium",
+                "fr": "Premium",
+                "de": "Super Plus",
+                "es": "Premium"
+              }
+            },
+            {
+              "value": "diesel",
+              "label": {
+                "en": "Diesel",
+                "fr": "Diesel",
+                "de": "Diesel",
+                "es": "Diésel"
+              }
+            }
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "countries": ["US", "CA"]
 }

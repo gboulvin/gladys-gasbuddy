@@ -1,93 +1,113 @@
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
+import { ACTIONS } from '../src/actions.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
+import { clearStationCache, refreshStation } from '../src/devices/station.js';
 import { normalizeConfig } from '../src/config.js';
+import { mockGasBuddy, stationNode } from './helpers.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
-const config = normalizeConfig();
-
-const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
-const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
-
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
-
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
-  }
+const config = normalizeConfig({ station_ids: '111, 222' });
+const nodes = () => ({
+  111: stationNode(),
+  222: stationNode({
+    id: '222',
+    name: 'Costco',
+    prices: [{ fuelProduct: 'regular_gas', credit: { price: 2.999 } }],
+  }),
 });
+const keysOf = (list) => (list ?? []).map((entry) => entry.key);
 
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+beforeEach(() => clearStationCache());
+
+function assertDeclaredOutputs(actionKey, outputs) {
+  const declared = keysOf(manifest.scene_actions.find((a) => a.key === actionKey).outputs);
+  assert.deepEqual(Object.keys(outputs).sort(), [...declared].sort());
+}
+
+test('the price_changed event data only carries keys the trigger declares', async (t) => {
+  const served = nodes();
+  mockGasBuddy(t, served);
   const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
-  }
+  await refreshStation(gladys, '111');
+  served[111] = stationNode({ prices: [{ fuelProduct: 'diesel', credit: { price: 3.5 } }] });
+  await refreshStation(gladys, '111', { notify: true });
+
   const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
+  const trigger = manifest.scene_triggers.find((tr) => tr.key === 'price_changed');
   const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
   for (const [key, value] of Object.entries(data)) {
     assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
+    assert.notEqual(typeof value, 'object');
   }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
-  );
+  const options = trigger.fields.find((f) => f.key === 'fuel_type').options;
+  assert.ok(options.some((o) => o.value === data.fuel_type));
 });
 
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
+test('cheapest_station returns the declared outputs for the cheapest station', async (t) => {
+  mockGasBuddy(t, nodes());
   const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
+  const outputs = await SCENE_ACTIONS.cheapest_station(gladys, {
+    fields: { fuel_type: 'regular' },
     config,
   });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
+  assert.deepEqual(outputs, { found: true, station: 'Costco', price: 2.999 });
+  assertDeclaredOutputs('cheapest_station', outputs);
+});
+
+test('cheapest_station reports found=false when no station sells the fuel', async (t) => {
+  mockGasBuddy(t, nodes());
+  const gladys = createFakeGladys();
+  const outputs = await SCENE_ACTIONS.cheapest_station(gladys, {
+    fields: { fuel_type: 'midgrade' },
+    config,
+  });
+  assert.equal(outputs.found, false);
+  assertDeclaredOutputs('cheapest_station', outputs);
+});
+
+test('refresh_prices reads the stations and never fires a scene event', async (t) => {
+  mockGasBuddy(t, nodes());
+  const gladys = createFakeGladys();
+  const outputs = await SCENE_ACTIONS.refresh_prices(gladys, { fields: {}, config });
+  assert.deepEqual(outputs, { stations_updated: 2 });
+  assertDeclaredOutputs('refresh_prices', outputs);
+  assert.equal(gladys.fake.sceneEvents.length, 0);
+});
+
+test('every select default of a scene action is one of its options', () => {
+  for (const action of manifest.scene_actions) {
+    for (const field of (action.fields ?? []).filter((f) => f.type === 'select')) {
+      assert.ok(field.options.some((o) => o.value === field.default));
+    }
   }
 });
 
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
+test('the find_stations action lists the ids found, in every language', async (t) => {
+  mockGasBuddy(t, nodes());
+  const message = await ACTIONS.find_stations(createFakeGladys(), {
+    fields: { search: '78701' },
     config,
   });
-  assert.deepEqual(outputs, { signalled: false });
+  for (const lang of ['en', 'fr', 'de', 'es']) {
+    assert.match(message[lang], /111/);
+  }
+});
+
+test('refresh_now explains what to do when no station is configured', async () => {
+  const message = await ACTIONS.refresh_now(createFakeGladys(), {
+    fields: {},
+    config: normalizeConfig(),
+  });
+  assert.ok(message.en && message.fr && message.de && message.es);
+});
+
+test('refresh_now reports how many stations were updated', async (t) => {
+  mockGasBuddy(t, nodes());
+  const message = await ACTIONS.refresh_now(createFakeGladys(), { fields: {}, config });
+  assert.match(message.en, /2\/2/);
 });
