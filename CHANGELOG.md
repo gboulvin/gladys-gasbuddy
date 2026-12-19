@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
 ### Added
 
 - First version of the GasBuddy integration: one device per station, with the regular, midgrade, premium and diesel prices (cloud, United States and Canada).
@@ -21,4 +23,5 @@ the notes of the version's GitHub Release.
 
 - The template demo devices (weather station, plug, light, switch, motion sensor, camera) and the Open-Meteo example.
 
-[Unreleased]: https://github.com/gboulvin/gladys-gasbuddy/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-gasbuddy/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-gasbuddy/releases/tag/v1.1.0
